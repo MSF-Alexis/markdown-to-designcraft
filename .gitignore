@@ -1,0 +1,11 @@
+# Created by venv; see https://docs.python.org/3/library/venv.html
+Include
+Inputs/*
+Outputs/*
+Lib
+Reports/*
+Scripts
+pyvenv.cfg
+project.json
+Source/config.json
+/*/*/__pycache__/*

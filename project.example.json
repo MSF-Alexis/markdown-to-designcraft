@@ -1,0 +1,12 @@
+{
+  "source": "Inputs/01_02_demarrer_une_application_existante.md",
+  "target": "Outputs/ccp83/main.designcraft",
+  "styles_config": "Source/config.json",
+  "output_dir": "Outputs",
+  "reports_dir": "Reports",
+  "cli": "designcraft-cli",
+  "port": 7979,
+  "auto_connect": false,
+  "timeout": 120,
+  "render": true
+}

@@ -1,0 +1,29 @@
+{
+  "heading_styles": {
+    "1": null,
+    "2": "Titre Chapitre",
+    "3": "Sous-Titre Niv.1 Orange",
+    "4": "Sous-Titre Niv.2 Bleu Clair"
+  },
+  "body_style": "Texte Simple",
+  "ignore_rich_table_cells": true,
+  "character_styles": {
+    "strong": null,
+    "em": null,
+    "strong_em": null,
+    "inline_code": null
+  },
+  "quote_style": null,
+  "parent": "A-Gabarit",
+  "geometry": {
+    "page_width": 595.276,
+    "page_height": 841.89,
+    "left": 28.346,
+    "width": 538.583,
+    "top": 110.0,
+    "bottom": 805.0,
+    "first_bottom": 780.0
+  },
+  "max_pages": 500,
+  "table_max_height": 640.0
+}
