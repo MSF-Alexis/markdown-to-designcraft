@@ -33,18 +33,15 @@ class TableService:
         return self.client.execute("table.goToRow", {"story": table["story"], "table": table["table"], "row": number, "section": section})
 
     def shrink_frames(self):
-        if not self.state.tables: return
-        anchors = self.client.execute("anchored.list", {"story": self.state.main_story})
+        if not self.state.tables:
+            return
         for table in self.state.tables:
             first = self.row(table, 1, "header")
-            last = self.row(table, len(table["block"]["rows"])-1)
+            last = self.row(table, len(table["block"]["rows"]) - 1)
             require(first["rowBounds"] and last["rowBounds"], "Impossible de mesurer le tableau composé")
-            height = last["rowBounds"][3]-first["rowBounds"][1]+24
-            require(0 < height <= self.config["table_max_height"]+.1, "Hauteur de tableau hors zone sûre")
-            anchor = next((v for v in anchors if v["pos"] == table["block"]["start"]), None)
-            require(anchor is not None, "Ancre du tableau introuvable")
-            width, old_height = anchor["size"]
-            self.client.execute("anchored.resize", {"story": self.state.main_story, "index": anchor["index"], "from": [0, 0, width, old_height], "to": [0, 0, width, height], "content": False})
+            height = last["rowBounds"][3] - first["rowBounds"][1] + 24
+            require(0 < height <= self.config["table_max_height"] + .1, "Hauteur de tableau hors zone sûre")
+            self.client.execute("transform.set", {"ids": [table["frame"]], "height": height, "ref": 0})
             self.check_one(table)
 
     def check_one(self, table):

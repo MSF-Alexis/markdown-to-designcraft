@@ -69,6 +69,17 @@ def check_links(client, plan, state):
     return len(expected)
 
 
+def required_fonts(plan):
+    paragraph = {b["style"] for b in plan["blocks"]}
+    character = {r["style"] for b in plan["blocks"] for r in b["runs"] if r["style"]}
+    needs = set()
+    if "Sous-Titre Niv.2 Bleu Clair" in paragraph:
+        needs.add(("SansSerifBldFLF", "Regular"))
+    if "Titre Chapitre" in paragraph or any(s.startswith("Mot en gras") for s in character):
+        needs.add(("Arial", "Medium"))
+    return needs
+
+
 def verify(client, settings, plan, state, folder):
     document = client.call("inspect_document")
     require(os.path.normcase(os.path.abspath(document.get("path") or "")) == os.path.normcase(str(settings.target)), "Le document actif a changé pendant l'import")
@@ -80,7 +91,12 @@ def verify(client, settings, plan, state, folder):
     check_styles(client, plan, state)
     check_tables(client, state, settings.styles)
     links = check_links(client, plan, state)
-    fonts = client.execute("font.list"); write_json(folder/"fonts-after.json", fonts)
+    fonts = client.execute("font.list")
+    write_json(folder/"fonts-after.json", fonts)
+    for family, variant in required_fonts(plan):
+        entries = [f for f in fonts if f.get("family") == family and f.get("style") == variant]
+        require(entries and not unresolved_fonts(entries, False),
+                f"Police non confirmée après import: {family} {variant}; voir fonts-after.json")
     require(not unresolved_fonts(fonts), "Police utilisée non résolue; voir fonts-after.json")
     preflight = client.execute("preflight.run"); write_json(folder/"preflight.json", preflight)
     require(isinstance(preflight, dict) and isinstance(preflight.get("issues"), list), "Format de précontrôle inconnu")

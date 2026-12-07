@@ -9,8 +9,9 @@ BASE_COMMANDS = {
     "style.paragraph.apply", "style.character.apply", "layout.pages.insert", "layout.pages.delete",
     "type.selectionAttrs", "font.list", "hyperlink.create", "hyperlink.list", "preflight.run"
 }
+
 TABLE_COMMANDS = {"table.insert", "table.setCell", "table.select", "table.get", "table.goToRow",
-                  "anchored.insert", "anchored.resize", "anchored.list"}
+                  "anchored.insert", "transform.set", "anchored.list"}
 
 
 def prepare(client, settings, plan, state, folder, replace_body=False):
@@ -48,12 +49,6 @@ def prepare(client, settings, plan, state, folder, replace_body=False):
         require(set(story["frames"]) <= identifiers, "Une histoire relie couverture et contenu: remplacement refusé")
     fonts = client.execute("font.list")
     write_json(folder/"fonts-before.json", fonts)
-    needs = set()
-    if "Sous-Titre Niv.2 Bleu Clair" in paragraph_styles: needs.add(("SansSerifBldFLF", "Regular"))
-    if "Titre Chapitre" in paragraph_styles or any(s.startswith("Mot en gras") for s in character_styles): needs.add(("Arial", "Medium"))
-    for family, variant in needs:
-        entries = [f for f in fonts if f.get("family") == family and f.get("style") == variant]
-        require(entries and not unresolved_fonts(entries, False), f"Police non confirmée/substitution non approuvée: {family} {variant}")
     require(not unresolved_fonts(fonts), "Une police utilisée manque; voir fonts-before.json")
     state.initial, state.cover_spread = document, cover
     write_json(folder/"document-before.json", document)

@@ -3,7 +3,7 @@ from .transport import StdioTransport
 from ..errors import require
 
 
-def command(name, **params):
+def command(name, /, **params):
     return {"command": name, "params": params}
 
 
