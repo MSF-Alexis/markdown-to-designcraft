@@ -13,6 +13,7 @@ from .designcraft.validation import verify
 from .designcraft.rendering import render_pages
 
 
+
 def run(settings, args):
     folder = settings.reports_dir / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     folder.mkdir(parents=True, exist_ok=False)
@@ -31,7 +32,8 @@ def run(settings, args):
             report["status"] = "analysis_only"
             print("Aucune connexion MCP; aucune modification de DesignCraft.")
             return folder
-        destination = settings.destination(args.output, args.in_place) if args.command == "generer" else None
+        save = bool(args.output or args.in_place or getattr(args, "save_copy", False))
+        destination = settings.destination(args.output, args.in_place) if args.command == "generer" and save else None
         if destination: report["destination"] = str(destination)
         phase = "préparation MCP"
         with MCPClient(settings.server_command(), folder, settings.timeout) as client:
@@ -60,9 +62,18 @@ def run(settings, args):
                 phase = "rendus PNG"
                 render_pages(client, state, folder, tables)
             phase = "enregistrement"
-            client.call("save_document", {"path": str(destination)})
-            report["status"] = "saved_visual_review_required"
-            print(f"Enregistré: {destination}\nPages de contenu: {len(state.frames)}. Contrôle visuel restant.")
+            if destination and args.in_place:
+                client.call("save_document", {"path": str(destination)})
+                report["status"] = "saved_in_place_visual_review_required"
+                print(f"Enregistré sur la cible: {destination}")
+            elif destination:
+                client.execute("file.saveACopy", {"path": str(destination)})
+                report["status"] = "copy_saved_visual_review_required"
+                print(f"Copie enregistrée: {destination}")
+            else:
+                report["status"] = "unsaved_visual_review_required"
+                print("Résultat laissé dans le document actif, non enregistré (Ctrl+S pour enregistrer).")
+            print(f"Pages de contenu: {len(state.frames)}. Contrôle visuel restant.")
         return folder
     except BaseException as error:
         report.update(status="stopped", phase=phase, error=str(error))

@@ -22,6 +22,7 @@ def build_parser():
         command.add_argument("--no-render", action="store_true", help="Ne pas exporter de PNG")
         command.add_argument("--output", help="Destination explicite .designcraft (generer)")
         command.add_argument("--in-place", action="store_true", help="Écraser explicitement la cible (generer)")
+        command.add_argument("--save-copy", action="store_true", help="Enregistrer une copie horodatée dans Outputs, sans quitter le document actif (generer)")
     sub.add_parser("configurer", help="Choisir les fichiers une fois et mémoriser les chemins")
     return parser
 
