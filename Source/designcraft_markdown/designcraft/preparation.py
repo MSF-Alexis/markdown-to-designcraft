@@ -23,7 +23,13 @@ def prepare(client, settings, plan, state, folder, replace_body=False):
     write_json(folder/"capabilities.json", {key: client.commands[key] for key in sorted(required)})
     document = client.call("inspect_document")
     actual = os.path.normcase(os.path.abspath(document.get("path") or ""))
-    require(document.get("path") and actual == os.path.normcase(str(settings.target)), "Le document actif n'est pas le modèle configuré; ouvrir ce modèle dans DesignCraft")
+    require(
+        document.get("path") and actual == os.path.normcase(str(settings.target)),
+        "Le document actif n'est pas le modèle configuré.\n"
+        f"  Actif   : {document.get('path')}\n"
+        f"  Attendu : {settings.target}\n"
+        "Rendre le bon document actif dans DesignCraft, ou corriger 'target' dans project.json.",
+    )
     require(not document["dirty"], "Document non enregistré: enregistrer ou annuler manuellement les changements")
     require(document["pageCount"] == 1 or replace_body, "Le modèle contient déjà du contenu: --replace-body est nécessaire pour le remplacer")
     require(pages(document)[0][1].get("parent") is None, "Couverture avec parent: inspection humaine requise")

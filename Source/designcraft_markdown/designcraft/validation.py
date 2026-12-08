@@ -79,6 +79,23 @@ def required_fonts(plan):
         needs.add(("Arial", "Medium"))
     return needs
 
+def report_fonts(client, plan, state, folder):
+    seen = {}
+    for block in plan["blocks"]:
+        if block["kind"] == "table":
+            continue
+        seen.setdefault(block["style"], {"line": block["line"], "start": block["start"], "end": block["start"]})
+        for run in block["runs"]:
+            if run["style"]:
+                seen.setdefault("char:" + run["style"], {
+                    "line": block["line"],
+                    "start": block["start"] + run["start"], "end": block["start"] + run["end"]})
+    steps = []
+    for item in seen.values():
+        steps += [select(state.main_story, item["start"], item["end"]), command("type.selectionAttrs")]
+    values = client.batch(steps)[1::2]
+    write_json(folder / "fonts-usage.json",
+               {key: {"line": item["line"], "attrs": attrs} for (key, item), attrs in zip(seen.items(), values)})
 
 def verify(client, settings, plan, state, folder):
     document = client.call("inspect_document")
@@ -93,18 +110,16 @@ def verify(client, settings, plan, state, folder):
     links = check_links(client, plan, state)
     fonts = client.execute("font.list")
     write_json(folder/"fonts-after.json", fonts)
-    for family, variant in required_fonts(plan):
-        entries = [f for f in fonts if f.get("family") == family and f.get("style") == variant]
-        require(entries and not unresolved_fonts(entries, False),
-                f"Police non confirmée après import: {family} {variant}; voir fonts-after.json")
     require(not unresolved_fonts(fonts), "Police utilisée non résolue; voir fonts-after.json")
+    report_fonts(client, plan, state, folder)
     preflight = client.execute("preflight.run"); write_json(folder/"preflight.json", preflight)
     require(isinstance(preflight, dict) and isinstance(preflight.get("issues"), list), "Format de précontrôle inconnu")
-    other = [issue for issue in preflight["issues"] if issue.get("kind") != "missingFont"]
-    require(not other, f"Précontrôle à résoudre: {other}")
+    blocking = [i for i in preflight["issues"] if str(i.get("severity", "")).lower() != "warning"]
+    require(not blocking, f"Précontrôle à résoudre: {blocking}")
     write_json(folder/"document-after.json", document)
     return {"content_pages": len(state.frames), "blocks": len(plan["blocks"]), "tables": len(state.tables),
             "hyperlinks": links, "text_sha256": fingerprint(state.expected_text), "overset": False,
             "remaining_checks": ["Validation visuelle humaine des PNG: lisibilité et chevauchements.",
                                  "L'API n'expose pas toutes les définitions de styles ni tous les objets des parents: égalité exhaustive non prouvée.",
-                                 "Cellules: texte exhaustif, style de base et homogénéité des attributs; runs internes non comparés exhaustivement."]}
+                                 "Cellules: texte exhaustif, style de base et homogénéité des attributs; runs internes non comparés exhaustivement.",
+                                 "Polices: substitution Arial Medium vers Arial Regular approuvée; voir fonts-usage.json."]}

@@ -53,7 +53,6 @@ def run(settings, args):
             tables.check_fit()
             phase = "pagination"
             layout.paginate()
-            tables.shrink_frames()
             layout.remove_unused_tail()
             phase = "contrôles finaux"
             report["checks"] = verify(client, settings, plan, state, folder)
